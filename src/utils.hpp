@@ -1,7 +1,7 @@
 #pragma once
+#include <asp/fs/Path.hpp>
 #include <string>
 #include <json/json.hpp>
-#include <filesystem>
 
 using namespace nlohmann;
 
@@ -11,8 +11,8 @@ struct ModRM {
 };
 
 namespace gdlutils {
-    json loadJson(const std::string& name);
-    std::string pathWithQuality(const std::filesystem::path& path);
+    json loadJson(asp::fs::PathView path);
+    std::string pathWithQuality(asp::fs::PathView path);
     void reloadAll();
 
     ModRM decodeModRM(uint8_t modrm);

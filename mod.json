@@ -1,11 +1,11 @@
 {
-	"geode": "4.7.0",
+	"geode": "6.1.0",
 	"early-load": true,
 	"gd": {
-		"win": "2.2074",
-		"android": "2.2074",
-		"mac": "2.2074",
-		"ios": "2.2074"
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
 	},
 	"id": "gdlteam.gdl",
 	"version": "v2.0.0",
@@ -38,5 +38,17 @@
 		"include": [
 			"api/*.hpp"
 		]
+	},
+	"settings": {
+		"language": {
+			"type": "string",
+			"name": "Language / Язык",
+			"description": "Select interface localization language (Russian / English).",
+			"default": "Russian",
+			"one-of": [
+				"Russian",
+				"English"
+			]
+		}
 	}
 }

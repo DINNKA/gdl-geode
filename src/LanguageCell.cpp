@@ -17,17 +17,17 @@ LanguageCell::LanguageCell(gdl::Language lang) : geode::GenericListCell(gdl::get
             return;
         }
 
-        auto listView = (BoomListView*)CCScene::get()->getChildByIDRecursive("language-list");
-        auto arr = listView->m_entries;
+        auto listView = typeinfo_cast<BoomListView*>(CCScene::get()->getChildByIDRecursive("language-list"));
+        if (listView && listView->m_entries) {
+            for (auto cell : CCArrayExt<LanguageCell*>(listView->m_entries)) {
+                auto cellCheckbox = typeinfo_cast<CCMenuItemToggler*>(cell->getChildByIDRecursive("lang-checkbox"));
+                if (!cellCheckbox)
+                    continue;
+                bool shouldOff = cell->getID() != sender->getID();
 
-        CCObject* obj;
-        CCARRAY_FOREACH(arr, obj) {
-            auto cell = (LanguageCell*)obj;
-            auto cellCheckbox = (CCMenuItemToggler*)cell->getChildByIDRecursive("lang-checkbox");
-            bool shouldOff = cell->getID() != sender->getID();
-
-            cellCheckbox->toggle(!shouldOff);
-            cellCheckbox->setClickable(shouldOff);
+                cellCheckbox->toggle(!shouldOff);
+                cellCheckbox->setClickable(shouldOff);
+            }
         }
 
         LanguageLayer::setSelectedLang(lang);

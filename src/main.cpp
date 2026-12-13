@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <patches.hpp>
+#include "utils.hpp"
 #include "api.hpp"
 
 // #if defined(GEODE_IS_WINDOWS)
@@ -42,6 +43,15 @@ $execute {
 // #endif
     patches::patchStrings();
 
-    // gdl::addTranslations("language", {{gdl::GDL_ENGLISH, "Language"}, {gdl::GDL_RUSSIAN, "Язык"}});
-    // gdl::addTranslations("apply", {{gdl::GDL_ENGLISH, "Apply"}, {gdl::GDL_RUSSIAN, "Применить"}});
+    gdl::addTranslations("language", {{gdl::GDL_ENGLISH, "Language"}, {gdl::GDL_RUSSIAN, "Язык"}});
+    gdl::addTranslations("apply", {{gdl::GDL_ENGLISH, "Apply"}, {gdl::GDL_RUSSIAN, "Применить"}});
+
+    listenForSettingChanges<std::string>("language", [](std::string value) {
+        auto lang = value == "English" ? gdl::GDL_ENGLISH : gdl::GDL_RUSSIAN;
+        Mod::get()->setSavedValue<int>("language-id", static_cast<int>(lang));
+        patches::patchStrings();
+        queueInMainThread([] {
+            gdlutils::reloadAll();
+        });
+    });
 };

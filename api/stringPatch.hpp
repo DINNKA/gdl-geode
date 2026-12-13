@@ -23,7 +23,9 @@ namespace gdl {
     /// @param srcAddr - absolute address of lea/mov instruction
     [[nodiscard]] GDLAPI_DLL bool patchStdString(uintptr_t absAddr, std::string const& str);
     
-#elif defined(GEODE_IS_ANDROID32)
+#else
+    [[nodiscard]] GDLAPI_DLL bool patchCString(uintptr_t srcAddr, const char* str);
+    [[nodiscard]] GDLAPI_DLL bool patchStdString(uintptr_t absAddr, std::string const& str);
     [[nodiscard]] GDLAPI_DLL bool patchString(const uintptr_t srcAddr, const char* str);
 #endif
 } // namespace gdl

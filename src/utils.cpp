@@ -1,43 +1,58 @@
 #include "utils.hpp"
+#include <asp/fs/fs.hpp>
 #include <Geode/Geode.hpp>
+#include <Geode/utils/file.hpp>
 
 using namespace geode::prelude;
 
-json gdlutils::loadJson(const std::string& name) {
-    std::ifstream translationFileStream(name);
+json gdlutils::loadJson(asp::fs::PathView path) {
+    auto content = file::readString(path);
+    if (!content) {
+        log::error("Failed to open json \"{}\": {}", path, content.unwrapErr());
+        return nullptr;
+    }
 
-    if (translationFileStream.is_open()) {
-        try {
-            nlohmann::json translationObj;
-            translationFileStream >> translationObj;
-
-            return translationObj;
-        } catch (...) {
-            log::error("Failed to parse json \"{}\". Please check the file for mistakes.", name);
-
-            return nullptr;
-        }
-    } else {
-        log::error("Failed to open json \"{}\".", name);
-
+    try {
+        return nlohmann::json::parse(*content);
+    } catch (...) {
+        log::error("Failed to parse json \"{}\". Please check the file for mistakes.", path);
         return nullptr;
     }
 }
 
-std::string gdlutils::pathWithQuality(const std::filesystem::path& path) {
+std::string gdlutils::pathWithQuality(asp::fs::PathView path) {
     auto quality = CCDirector::get()->getLoadedTextureQuality();
 
-    auto str = path.parent_path() / path.stem();
-    auto ext = path.extension();
+    auto parent = path.parent();
+    auto stem = path.stem().value_or("");
+    auto ext = path.extension().value_or("");
+    auto base = parent ? (*parent / stem) : asp::fs::Path(stem);
+    auto dotExt = ext.empty() ? std::string() : fmt::format(".{}", ext);
 
+    std::string candidate;
     switch (quality) {
         case TextureQuality::kTextureQualityMedium:
-            return str.string() + "-hd" + ext.string();
+            candidate = fmt::format("{}-hd{}", base.string(), dotExt);
+            break;
         case TextureQuality::kTextureQualityHigh:
-            return str.string() + "-uhd" + ext.string();
+            candidate = fmt::format("{}-uhd{}", base.string(), dotExt);
+            break;
         default:
-            return path.string();
+            return std::string(path.view());
     }
+
+    if (asp::fs::exists(candidate)) {
+        return candidate;
+    }
+
+    if (auto* fileUtils = CCFileUtils::sharedFileUtils()) {
+        auto resolved = fileUtils->fullPathForFilename(candidate.c_str(), false);
+        if (!resolved.empty() && (asp::fs::exists(resolved) || fileUtils->isFileExist(resolved))) {
+            return resolved;
+        }
+    }
+
+    return std::string(path.view());
 }
 
 void gdlutils::reloadAll() {

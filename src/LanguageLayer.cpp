@@ -34,6 +34,7 @@ void LanguageLayer::customSetup() {
         }
 
         Mod::get()->setSavedValue<int>("language-id", (int)m_selectedLang);
+        Mod::get()->setSettingValue<std::string>("language", m_selectedLang == gdl::GDL_ENGLISH ? "English" : "Russian");
         patches::patchStrings();
         gdlutils::reloadAll();
     });
@@ -54,7 +55,8 @@ void LanguageLayer::customSetup() {
 void LanguageLayer::setSelectedLang(gdl::Language lang) {
     m_selectedLang = lang;
 
-    auto applyBtn = (CCMenuItemSpriteExtra*)CCScene::get()->getChildByIDRecursive("apply"_spr);
-    applyBtn->setEnabled(Mod::get()->getSavedValue<int>("language-id") != (int)m_selectedLang);
-    applyBtn->setVisible(Mod::get()->getSavedValue<int>("language-id") != (int)m_selectedLang);
+    if (auto applyBtn = typeinfo_cast<CCMenuItemSpriteExtra*>(CCScene::get()->getChildByIDRecursive("apply"_spr))) {
+        applyBtn->setEnabled(Mod::get()->getSavedValue<int>("language-id") != (int)m_selectedLang);
+        applyBtn->setVisible(Mod::get()->getSavedValue<int>("language-id") != (int)m_selectedLang);
+    }
 }

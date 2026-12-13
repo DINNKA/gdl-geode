@@ -1,15 +1,28 @@
-cmake_minimum_required(VERSION 3.21)
-set(CMAKE_CXX_STANDARD 20)
+cmake_minimum_required(VERSION 3.25)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_OSX_ARCHITECTURES "x86_64")
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+set(FMT_MODULE OFF CACHE BOOL "" FORCE)
+if ("${CMAKE_SYSTEM_NAME}" STREQUAL "iOS" OR IOS)
+    set(CMAKE_OSX_ARCHITECTURES "arm64")
+else()
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
+endif()
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project(GDL VERSION 2.0.0)
 
 file(GLOB SOURCES
 	src/*.cpp
-    api/*.cpp
+	api/api.cpp
 )
+
+if (WIN32)
+	list(APPEND SOURCES
+		api/PageManager.cpp
+		api/stringPatch.cpp
+	)
+endif()
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
@@ -26,9 +39,14 @@ endif()
 target_include_directories(${PROJECT_NAME} PRIVATE libs src api)
 
 add_subdirectory(libs/utf8)
-add_subdirectory(libs/zydis)
+if (WIN32)
+	add_subdirectory(libs/zydis)
+endif()
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
-target_link_libraries(${PROJECT_NAME} utf8cpp Zydis)
+target_link_libraries(${PROJECT_NAME} utf8cpp)
+if (WIN32)
+	target_link_libraries(${PROJECT_NAME} Zydis)
+endif()
 
 setup_geode_mod(${PROJECT_NAME})

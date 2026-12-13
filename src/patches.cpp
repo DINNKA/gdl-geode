@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <asp/fs/std.hpp>
 #include "utils.hpp"
 #include "patches.hpp"
 
@@ -9,20 +10,18 @@ using namespace geode::prelude;
 void patches::fixCyrillicP() {
     // this fixes a bug when comments with cyrillic Р (and other letters containing byte 0xA0) are replaced with something by robtop and break the unicode sequence.
     // We patch any other unused byte instead of 0xA0.
+    // TODO(2.2091): verify address/behavior (disabled obsolete 2.2074 / 2.205 offsets)
+#if 0
 #if defined(GEODE_IS_WINDOWS)
     // old address: 0xB44E6
     auto res = Mod::get()->patch((void*)(base::get() + 0xb61d6), {0x48, 0xC7, 0xC0, 0x01, 0x00, 0x00, 0x00}); // mov rax, 0x01
-#elif defined(GEODE_IS_ANDROID32)
-    // auto res = Mod::get()->patch((void*)(base::get() + 0x93E795), {0x01});
-#elif defined(GEODE_IS_ANDROID64)
-    // auto res = Mod::get()->patch((void*)(base::get() + 0xE7F440), {0x01});
-#else
-    #error "Unsupported platform"
-#endif
-
-#ifdef GEODE_IS_WINDOWS
     if (res.isErr())
-        log::warn("Failed to patch the Рррр fix ({}), be aware that CommentCell with cyrillic comments may crash!", res.err());
+        log::warn("Failed to patch the Рррр fix ({}), be aware that CommentCell with cyrillic comments may crash!", res.unwrapErr());
+#elif defined(GEODE_IS_ANDROID32)
+    auto res = Mod::get()->patch((void*)(base::get() + 0x93E795), {0x01});
+#elif defined(GEODE_IS_ANDROID64)
+    auto res = Mod::get()->patch((void*)(base::get() + 0xE7F440), {0x01});
+#endif
 #endif
 }
 
@@ -31,9 +30,8 @@ void patches::patchStrings() {
 
     for (auto p : Mod::get()->getPatches()) {
         if (p->isEnabled()) {
-            auto res = p->disable().err();
-            if (res != std::nullopt) {
-                log::warn("Failed to disable patch at {}, error: {}", p->getAddress() - base::get(), res);
+            if (auto err = p->disable().err()) {
+                log::warn("Failed to disable patch at 0x{:X}, error: {}", p->getAddress() - base::get(), *err);
             }
         }
     }
@@ -41,8 +39,10 @@ void patches::patchStrings() {
     patches::fixCyrillicP();
 
 #ifdef GEODE_IS_WINDOWS64
-    bool res3;
-    res3 = gdl::patchCString(base::get() + 0x320CB5, "Настройки");
+    // TODO(2.2091): verify address/behavior - raw GD 2.2074 address 0x320CB5
+#if 0
+    bool res3 = gdl::patchCString(base::get() + 0x320CB5, "Настройки");
+#endif
 
     ///////////// OLD /////////////
     // log::debug("{}", res3);
@@ -78,8 +78,18 @@ void patches::patchStrings() {
     }
 
     auto languageCodename = gdl::getLanguageCodename(languageID);
-    auto locationsFile = gdlutils::loadJson((Mod::get()->getResourcesDir() / fmt::format("{}-locations.json", languageCodename)).string());
-    auto langFile = gdlutils::loadJson((Mod::get()->getResourcesDir() / fmt::format("{}-lang.json", languageCodename)).string());
+    auto langPath = Mod::get()->getResourcesDir() / fmt::format("{}-lang.json", languageCodename);
+    if (auto stdLangPath = langPath.toStdPath(); stdLangPath.isOk()) {
+        gdl::addTranslationsFromFile(languageID, *stdLangPath);
+        log::info("Loaded {} translation entries for '{}'", gdl::getTranslationCount(languageID), languageCodename);
+    } else {
+        log::error("Failed to convert language path \"{}\": {}", langPath, stdLangPath.unwrapErr());
+    }
+
+    // TODO(2.2091): obsolete 2.205 offsets - Android now uses cross-platform Cocos2d/GD hooks and dictionary
+#if 0
+    auto locationsFile = gdlutils::loadJson(Mod::get()->getResourcesDir() / fmt::format("{}-locations.json", languageCodename));
+    auto langFile = gdlutils::loadJson(langPath);
 
     if (locationsFile == nullptr || langFile == nullptr) {
         return;
@@ -87,26 +97,9 @@ void patches::patchStrings() {
 
     strings.clear();
     strings.reserve(langFile.size());
-    
-#if defined(GEODE_IS_WINDOWS)
-    // auto patchFile = gdlutils::loadJson((Mod::get()->getResourcesDir() / fmt::format("win-{}.json", Loader::get()->getGameVersion())).string());
 
-    // for (const auto& pair : langFile.items()) {
-    //     if (!patchFile.contains(pair.key()))
-    //         continue;
-
-    //     strings.push_back(pair.value());
-
-    //     for (const auto addr : patchFile[pair.key()]) {
-    //         const char* str = strings[strings.size() - 1].c_str();
-    //         auto res = Mod::get()->patch((void*)(base::get() + (uintptr_t)addr), ByteVector((uint8_t*)&str, (uint8_t*)&str + 4)).err();
-    //         if (res != std::nullopt) {
-    //             log::warn("Failed to patch string at 0x{:X}, error: {}", (uintptr_t)addr, res);
-    //         }
-    //     }
-    // }
-#elif defined(GEODE_IS_ANDROID32)
-    auto patchFile = gdlutils::loadJson((Mod::get()->getResourcesDir() / "android32-2.205.json").string());
+#if defined(GEODE_IS_ANDROID32)
+    auto patchFile = gdlutils::loadJson(Mod::get()->getResourcesDir() / "android32-2.205.json");
 
     for (const auto& pair : langFile.items()) {
         if (!patchFile.contains(pair.key()))
@@ -126,8 +119,9 @@ void patches::patchStrings() {
         }
     }
 #elif defined(GEODE_IS_ANDROID64)
-    auto patchFile = gdlutils::loadJson((Mod::get()->getResourcesDir() / "android64-2.205.json").string());
+    auto patchFile = gdlutils::loadJson(Mod::get()->getResourcesDir() / "android64-2.205.json");
 
     // coming soon
+#endif
 #endif
 }
